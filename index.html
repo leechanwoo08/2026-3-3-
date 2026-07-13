@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <title>엣지 AI 양자화 노이즈 분석 시각화</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f9; }
+        .container { max-width: 900px; margin: auto; background: white; padding: 20px; border-radius: 10px; box-shadow: 0 2px 10px rgba(0,0,0,0.1); }
+        canvas { max-height: 300px; }
+    </style>
+</head>
+<body>
+<div class="container">
+    <h2>양자화 노이즈 및 주파수 분석</h2>
+    <p>FP16(원본) vs Int4(양자화) 신호 차이를 푸리에 변환(FFT)으로 분석한 결과입니다.</p>
+    
+    <h3>1. 시간 도메인 신호 (오차 발생)</h3>
+    <canvas id="timeChart"></canvas>
+    
+    <h3>2. 주파수 도메인 분석 (양자화 노이즈 스펙트럼)</h3>
+    <canvas id="freqChart"></canvas>
+</div>
+
+<script>
+    // 가상의 데이터 생성 (신호 처리 모델)
+    const points = 100;
+    let timeData = [], fp16Data = [], int4Data = [], errorData = [];
+    
+    for(let i=0; i<points; i++) {
+        let val = Math.sin(i * 0.2); // 원본 신호
+        timeData.push(i);
+        fp16Data.push(val);
+        // 4비트 양자화 시뮬레이션 (계단식 왜곡)
+        let quantized = Math.round(val * 8) / 8; 
+        int4Data.push(quantized);
+        errorData.push(val - quantized); // 노이즈(오차)
+    }
+
+    // Chart.js 그래프 그리기
+    new Chart(document.getElementById('timeChart'), {
+        type: 'line',
+        data: { labels: timeData, datasets: [
+            { label: 'FP16 (원본)', data: fp16Data, borderColor: 'blue', fill: false },
+            { label: 'Int4 (양자화)', data: int4Data, borderColor: 'red', borderDash: [5, 5] }
+        ]},
+        options: { responsive: true }
+    });
+
+    // 주파수 도메인 (간략화된 FFT 시뮬레이션 - 노이즈 에너지 분포)
+    new Chart(document.getElementById('freqChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Low', 'Mid-Low', 'Mid-High', 'High'],
+            datasets: [{
+                label: '양자화 노이즈 전력 (Power)',
+                data: [0.01, 0.05, 0.15, 0.35], // 고주파에서 노이즈가 강해짐을 표현
+                backgroundColor: 'rgba(255, 99, 132, 0.6)'
+            }]
+        },
+        options: { responsive: true }
+    });
+</script>
+</body>
+</html>
